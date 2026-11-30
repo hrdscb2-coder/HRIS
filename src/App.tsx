@@ -72,6 +72,7 @@ export default function App() {
   );
   const [syncing, setSyncing] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [dataError, setDataError] = useState<string | null>(null);
   const [quotaStats, setQuotaStats] = useState<QuotaStats>({
     firestoreReads: 0,
     firestoreWrites: 0,
@@ -102,11 +103,13 @@ export default function App() {
         setProfile(null);
         setRecords([]);
         setInspectedUser(null);
+        setDataError(null);
         setAuthReady(true);
         return;
       }
 
       try {
+        setLoginError(null);
         const [prof, cfg] = await Promise.all([
           getOrCreateUserProfile(user, false),
           getAttendanceSettings(false),
@@ -115,6 +118,11 @@ export default function App() {
         setSettings(cfg);
       } catch (err) {
         console.error('Initialization error:', err);
+        setLoginError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal memuat profil akun dari Firestore.'
+        );
       } finally {
         setAuthReady(true);
       }
@@ -127,10 +135,18 @@ export default function App() {
   const loadMonthData = useCallback(
     async (uid: string, targetMonth: string, forceServer = false) => {
       setLoadingData(true);
+      setDataError(null);
       try {
         const data = await getUserMonthlyAttendance(uid, targetMonth, forceServer);
         setRecords(data);
         setOfflineQueue(getOfflineQueue());
+      } catch (err) {
+        console.error('Load monthly attendance error:', err);
+        setDataError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal memuat data kehadiran bulanan.'
+        );
       } finally {
         setLoadingData(false);
       }
@@ -167,7 +183,13 @@ export default function App() {
         if (targetProfile) {
           await loadMonthData(targetProfile.uid, monthKey, true);
         }
+      } else if (result.errors.length > 0) {
+        setDataError(result.errors[0]);
       }
+    } catch (err) {
+      setDataError(
+        err instanceof Error ? err.message : 'Gagal menyinkronkan antrean offline.'
+      );
     } finally {
       setSyncing(false);
     }
@@ -412,6 +434,19 @@ export default function App() {
 
         {/* Viewport Body */}
         <main className="flex-1 p-4 lg:p-8 max-w-6xl w-full mx-auto space-y-6">
+          {dataError && (
+            <div className="px-4 py-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-center justify-between gap-4">
+              <span className="break-words">{dataError}</span>
+              <button
+                type="button"
+                onClick={() => setDataError(null)}
+                className="font-medium underline cursor-pointer shrink-0"
+              >
+                Tutup
+              </button>
+            </div>
+          )}
+
           {syncNotice && (
             <div className="px-4 py-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center justify-between">
               <span>{syncNotice}</span>

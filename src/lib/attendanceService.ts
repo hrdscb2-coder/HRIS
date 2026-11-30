@@ -373,16 +373,29 @@ export async function getUserMonthlyAttendance(
 
   const attPath = 'attendance';
   try {
-    const q = query(
-      collection(db, attPath),
-      where('userId', '==', uid),
-      where('monthKey', '==', monthKey)
-    );
+    // Single-field where() avoids composite index requirements on fresh Firestore DBs
+    const q = query(collection(db, attPath), where('userId', '==', uid));
     const snap = await getDocs(q);
     recordFirestoreRead(Math.max(1, snap.size));
-    const list: AttendanceRecord[] = snap.docs.map((d) => d.data() as AttendanceRecord);
-    setCachedUserMonthAttendance(uid, monthKey, list);
-    return mergeWithOfflineQueue(list, uid, monthKey);
+
+    const allRecords: AttendanceRecord[] = snap.docs.map(
+      (d) => d.data() as AttendanceRecord
+    );
+
+    // Group and cache every month found so subsequent month switches use 0 reads
+    const byMonth = new Map<string, AttendanceRecord[]>();
+    byMonth.set(monthKey, []);
+    for (const rec of allRecords) {
+      const bucket = byMonth.get(rec.monthKey) || [];
+      bucket.push(rec);
+      byMonth.set(rec.monthKey, bucket);
+    }
+    byMonth.forEach((monthRecs, mKey) => {
+      setCachedUserMonthAttendance(uid, mKey, monthRecs);
+    });
+
+    const targetList = byMonth.get(monthKey) || [];
+    return mergeWithOfflineQueue(targetList, uid, monthKey);
   } catch (err) {
     const stale = getCachedUserMonthAttendance(uid, monthKey, true);
     if (stale) return mergeWithOfflineQueue(stale, uid, monthKey);

@@ -79,6 +79,7 @@ export function AdminControlCenter({
   const [settingsForm, setSettingsForm] = useState<AttendanceSettings>(settings);
   const [savingSettings, setSavingSettings] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [adminError, setAdminError] = useState<string | null>(null);
 
   useEffect(() => {
     setSettingsForm(settings);
@@ -86,6 +87,7 @@ export function AdminControlCenter({
 
   const loadData = async (forceServer = false) => {
     setLoading(true);
+    setAdminError(null);
     try {
       const [uList, aList] = await Promise.all([
         adminGetAllUsers(forceServer),
@@ -93,6 +95,8 @@ export function AdminControlCenter({
       ]);
       setUsers(uList);
       setRecords(aList);
+    } catch (err) {
+      setAdminError(err instanceof Error ? err.message : 'Gagal memuat data admin.');
     } finally {
       setLoading(false);
     }
@@ -142,6 +146,7 @@ export function AdminControlCenter({
     e.preventDefault();
     if (!editingRecord) return;
     setSavingRecord(true);
+    setAdminError(null);
     try {
       const updated = await adminUpdateAttendanceRecord(editingRecord, {
         status: editStatus,
@@ -152,6 +157,8 @@ export function AdminControlCenter({
       );
       setEditingRecord(null);
       setFeedback(`Status presensi ${updated.userName} (${updated.dateKey}) diperbarui.`);
+    } catch (err) {
+      setAdminError(err instanceof Error ? err.message : 'Gagal menyimpan koreksi.');
     } finally {
       setSavingRecord(false);
     }
@@ -175,11 +182,14 @@ export function AdminControlCenter({
     e.preventDefault();
     if (!editingUser) return;
     setSavingUser(true);
+    setAdminError(null);
     try {
       const updated = await adminUpdateUserProfile(editingUser, userForm);
       setUsers((prev) => prev.map((u) => (u.uid === updated.uid ? updated : u)));
       setEditingUser(null);
       setFeedback(`Akun ${updated.displayName} berhasil diperbarui.`);
+    } catch (err) {
+      setAdminError(err instanceof Error ? err.message : 'Gagal memperbarui akun.');
     } finally {
       setSavingUser(false);
     }
@@ -189,10 +199,13 @@ export function AdminControlCenter({
     e.preventDefault();
     setSavingSettings(true);
     setFeedback(null);
+    setAdminError(null);
     try {
       const saved = await saveAttendanceSettings(settingsForm, adminProfile.email);
       onSettingsUpdated(saved);
       setFeedback('Pengaturan jam kerja & GPS organisasi disimpan.');
+    } catch (err) {
+      setAdminError(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan.');
     } finally {
       setSavingSettings(false);
     }
@@ -262,6 +275,15 @@ export function AdminControlCenter({
           </button>
         </div>
       </section>
+
+      {adminError && (
+        <div className="px-4 py-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-center justify-between gap-4">
+          <span className="break-words">{adminError}</span>
+          <button type="button" onClick={() => setAdminError(null)} className="cursor-pointer shrink-0">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {feedback && (
         <div className="px-4 py-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center justify-between">

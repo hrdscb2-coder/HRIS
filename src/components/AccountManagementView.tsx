@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Database, RefreshCw, Save, UploadCloud } from 'lucide-react';
 import type {
   OfflineSyncItem,
@@ -33,6 +33,13 @@ export function AccountManagementView({
   const [position, setPosition] = useState(profile.position);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDisplayName(profile.displayName);
+    setEmployeeId(profile.employeeId);
+    setDepartment(profile.department);
+    setPosition(profile.position);
+  }, [profile]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
