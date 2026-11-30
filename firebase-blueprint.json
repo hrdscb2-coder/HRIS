@@ -1,0 +1,341 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil akun karyawan dan pengaturan jam kerja individu.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "employeeId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "position": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "workStartTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "workEndTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "employeeId",
+        "department",
+        "position",
+        "workStartTime",
+        "workEndTime",
+        "role",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Catatan presensi harian (1 dokumen per karyawan per tanggal) dengan waktu terkunci perangkat dan tag koordinat GPS.",
+      "type": "object",
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 150,
+          "pattern": "^[a-zA-Z0-9_\\-]+_\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "userEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "monthKey": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^\\d{4}-\\d{2}$"
+        },
+        "checkInDeviceIso": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "checkInDeviceLocal": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^\\d{2}:\\d{2}:\\d{2}$"
+        },
+        "checkInDeviceMs": {
+          "type": "number"
+        },
+        "checkInTimezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "checkInLat": {
+          "type": "number"
+        },
+        "checkInLng": {
+          "type": "number"
+        },
+        "checkInAccuracy": {
+          "type": "number"
+        },
+        "checkInNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "checkInOfflineQueued": {
+          "type": "boolean"
+        },
+        "hasCheckedOut": {
+          "type": "boolean"
+        },
+        "checkOutDeviceIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "checkOutDeviceLocal": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "checkOutDeviceMs": {
+          "type": "number"
+        },
+        "checkOutTimezone": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "checkOutLat": {
+          "type": "number"
+        },
+        "checkOutLng": {
+          "type": "number"
+        },
+        "checkOutAccuracy": {
+          "type": "number"
+        },
+        "checkOutNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "checkOutOfflineQueued": {
+          "type": "boolean"
+        },
+        "workDurationMinutes": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["hadir", "terlambat", "selesai", "izin"]
+        },
+        "lockedByDevice": {
+          "type": "boolean"
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recordId",
+        "userId",
+        "userName",
+        "userEmail",
+        "department",
+        "dateKey",
+        "monthKey",
+        "checkInDeviceIso",
+        "checkInDeviceLocal",
+        "checkInDeviceMs",
+        "checkInTimezone",
+        "checkInLat",
+        "checkInLng",
+        "checkInAccuracy",
+        "checkInNote",
+        "checkInOfflineQueued",
+        "hasCheckedOut",
+        "workDurationMinutes",
+        "status",
+        "lockedByDevice",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceSettings": {
+      "title": "AttendanceSettings",
+      "description": "Pengaturan global jam kerja, toleransi keterlambatan, dan validasi GPS.",
+      "type": "object",
+      "properties": {
+        "organizationName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "defaultWorkStart": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "defaultWorkEnd": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "lateToleranceMinutes": {
+          "type": "number"
+        },
+        "requireGpsLock": {
+          "type": "boolean"
+        },
+        "maxGpsAccuracyMeters": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "organizationName",
+        "defaultWorkStart",
+        "defaultWorkEnd",
+        "lateToleranceMinutes",
+        "requireGpsLock",
+        "maxGpsAccuracyMeters",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Daftar administrator tambahan yang diberi akses oleh admin utama.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "grantedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil akun karyawan (PII terlindungi hanya untuk pemilik dan admin)."
+    },
+    "/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Dokumen presensi harian per karyawan (1 dokumen per hari untuk efisiensi kuota)."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AttendanceSettings" },
+      "description": "Konfigurasi jam kerja dan GPS organisasi."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Registri admin tambahan."
+    }
+  }
+}

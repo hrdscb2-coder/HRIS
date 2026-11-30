@@ -1,0 +1,10 @@
+{
+  "name": "HadirKu — Sistem Kehadiran & Presensi GPS",
+  "description": "Aplikasi kehadiran karyawan dengan Login Google, tag koordinat GPS, kunci waktu perangkat, mode offline sinkronisasi otomatis, efisiensi kuota Firestore, grafik rekap harian, dan laporan PDF bulanan.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,277 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRecordId(id) {
+      return id is string && id.size() >= 12 && id.size() <= 150 && id.matches('^[a-zA-Z0-9_\\-]+_\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'hrdscb2@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUser(data) {
+      return data.keys().hasAll([
+        'uid', 'email', 'displayName', 'employeeId', 'department',
+        'position', 'workStartTime', 'workEndTime', 'role', 'status',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'email', 'displayName', 'photoURL', 'employeeId', 'department',
+        'position', 'workStartTime', 'workEndTime', 'role', 'status',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+      (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+      data.employeeId is string && data.employeeId.size() <= 40 &&
+      data.department is string && data.department.size() <= 80 &&
+      data.position is string && data.position.size() <= 80 &&
+      data.workStartTime is string && data.workStartTime.size() == 5 && data.workStartTime.matches('^([01]\\d|2[0-3]):[0-5]\\d$') &&
+      data.workEndTime is string && data.workEndTime.size() == 5 && data.workEndTime.matches('^([01]\\d|2[0-3]):[0-5]\\d$') &&
+      data.role in ['user', 'admin'] &&
+      data.status in ['active', 'inactive'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll([
+        'recordId', 'userId', 'userName', 'userEmail', 'department',
+        'dateKey', 'monthKey', 'checkInDeviceIso', 'checkInDeviceLocal',
+        'checkInDeviceMs', 'checkInTimezone', 'checkInLat', 'checkInLng',
+        'checkInAccuracy', 'checkInNote', 'checkInOfflineQueued',
+        'hasCheckedOut', 'workDurationMinutes', 'status', 'lockedByDevice',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'recordId', 'userId', 'userName', 'userEmail', 'department',
+        'dateKey', 'monthKey', 'checkInDeviceIso', 'checkInDeviceLocal',
+        'checkInDeviceMs', 'checkInTimezone', 'checkInLat', 'checkInLng',
+        'checkInAccuracy', 'checkInNote', 'checkInOfflineQueued',
+        'hasCheckedOut', 'checkOutDeviceIso', 'checkOutDeviceLocal',
+        'checkOutDeviceMs', 'checkOutTimezone', 'checkOutLat', 'checkOutLng',
+        'checkOutAccuracy', 'checkOutNote', 'checkOutOfflineQueued',
+        'workDurationMinutes', 'status', 'lockedByDevice', 'adminNote',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidRecordId(data.recordId) &&
+      isValidId(data.userId) &&
+      data.recordId == data.userId + '_' + data.dateKey &&
+      data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+      data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 160 &&
+      data.department is string && data.department.size() <= 80 &&
+      data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+      data.monthKey is string && data.monthKey.size() == 7 && data.monthKey.matches('^\\d{4}-\\d{2}$') &&
+      data.checkInDeviceIso is string && data.checkInDeviceIso.size() >= 10 && data.checkInDeviceIso.size() <= 40 &&
+      data.checkInDeviceLocal is string && data.checkInDeviceLocal.size() == 8 && data.checkInDeviceLocal.matches('^\\d{2}:\\d{2}:\\d{2}$') &&
+      data.checkInDeviceMs is number && data.checkInDeviceMs > 0 &&
+      data.checkInTimezone is string && data.checkInTimezone.size() >= 1 && data.checkInTimezone.size() <= 60 &&
+      data.checkInLat is number && data.checkInLat >= -90 && data.checkInLat <= 90 &&
+      data.checkInLng is number && data.checkInLng >= -180 && data.checkInLng <= 180 &&
+      data.checkInAccuracy is number && data.checkInAccuracy >= 0 && data.checkInAccuracy <= 100000 &&
+      data.checkInNote is string && data.checkInNote.size() <= 200 &&
+      data.checkInOfflineQueued is bool &&
+      data.hasCheckedOut is bool &&
+      data.workDurationMinutes is number && data.workDurationMinutes >= 0 && data.workDurationMinutes <= 1440 &&
+      data.status in ['hadir', 'terlambat', 'selesai', 'izin'] &&
+      data.lockedByDevice == true &&
+      (!('checkOutDeviceIso' in data) || (data.checkOutDeviceIso is string && data.checkOutDeviceIso.size() <= 40)) &&
+      (!('checkOutDeviceLocal' in data) || (data.checkOutDeviceLocal is string && data.checkOutDeviceLocal.size() <= 8)) &&
+      (!('checkOutDeviceMs' in data) || (data.checkOutDeviceMs is number && data.checkOutDeviceMs >= 0)) &&
+      (!('checkOutTimezone' in data) || (data.checkOutTimezone is string && data.checkOutTimezone.size() <= 60)) &&
+      (!('checkOutLat' in data) || (data.checkOutLat is number && data.checkOutLat >= -90 && data.checkOutLat <= 90)) &&
+      (!('checkOutLng' in data) || (data.checkOutLng is number && data.checkOutLng >= -180 && data.checkOutLng <= 180)) &&
+      (!('checkOutAccuracy' in data) || (data.checkOutAccuracy is number && data.checkOutAccuracy >= 0 && data.checkOutAccuracy <= 100000)) &&
+      (!('checkOutNote' in data) || (data.checkOutNote is string && data.checkOutNote.size() <= 200)) &&
+      (!('checkOutOfflineQueued' in data) || data.checkOutOfflineQueued is bool) &&
+      (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 200)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+        'organizationName', 'defaultWorkStart', 'defaultWorkEnd',
+        'lateToleranceMinutes', 'requireGpsLock', 'maxGpsAccuracyMeters',
+        'updatedBy', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'organizationName', 'defaultWorkStart', 'defaultWorkEnd',
+        'lateToleranceMinutes', 'requireGpsLock', 'maxGpsAccuracyMeters',
+        'updatedBy', 'updatedAt'
+      ]) &&
+      data.organizationName is string && data.organizationName.size() >= 1 && data.organizationName.size() <= 100 &&
+      data.defaultWorkStart is string && data.defaultWorkStart.size() == 5 && data.defaultWorkStart.matches('^([01]\\d|2[0-3]):[0-5]\\d$') &&
+      data.defaultWorkEnd is string && data.defaultWorkEnd.size() == 5 && data.defaultWorkEnd.matches('^([01]\\d|2[0-3]):[0-5]\\d$') &&
+      data.lateToleranceMinutes is number && data.lateToleranceMinutes >= 0 && data.lateToleranceMinutes <= 120 &&
+      data.requireGpsLock is bool &&
+      data.maxGpsAccuracyMeters is number && data.maxGpsAccuracyMeters >= 10 && data.maxGpsAccuracyMeters <= 5000 &&
+      data.updatedBy is string && data.updatedBy.size() >= 3 && data.updatedBy.size() <= 160 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt']) &&
+      isValidId(data.uid) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.grantedBy is string && data.grantedBy.size() >= 3 && data.grantedBy.size() <= 160 &&
+      data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isValidUser(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (isOwner(userId) && incoming().role == 'user' && incoming().status == 'active')
+        );
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoURL', 'employeeId', 'department',
+              'position', 'workStartTime', 'workEndTime', 'role', 'status', 'updatedAt'
+            ])
+          ) ||
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().status == existing().status &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoURL', 'employeeId', 'department', 'position', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /attendance/{recordId} {
+      allow get: if isSignedIn() && isValidRecordId(recordId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isVerified() &&
+        isValidRecordId(recordId) &&
+        isValidAttendance(incoming()) &&
+        incoming().recordId == recordId &&
+        incoming().userId == request.auth.uid &&
+        incoming().hasCheckedOut == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isVerified() &&
+        isValidRecordId(recordId) &&
+        isValidAttendance(incoming()) &&
+        incoming().recordId == existing().recordId &&
+        incoming().userId == existing().userId &&
+        incoming().dateKey == existing().dateKey &&
+        incoming().monthKey == existing().monthKey &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'adminNote', 'hasCheckedOut', 'workDurationMinutes',
+              'checkOutDeviceIso', 'checkOutDeviceLocal', 'checkOutDeviceMs',
+              'checkOutTimezone', 'checkOutLat', 'checkOutLng', 'checkOutAccuracy',
+              'checkOutNote', 'checkOutOfflineQueued', 'updatedAt'
+            ])
+          ) ||
+          (
+            isOwner(existing().userId) &&
+            existing().hasCheckedOut == false &&
+            incoming().hasCheckedOut == true &&
+            incoming().checkInDeviceIso == existing().checkInDeviceIso &&
+            incoming().checkInDeviceLocal == existing().checkInDeviceLocal &&
+            incoming().checkInDeviceMs == existing().checkInDeviceMs &&
+            incoming().checkInLat == existing().checkInLat &&
+            incoming().checkInLng == existing().checkInLng &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'hasCheckedOut', 'checkOutDeviceIso', 'checkOutDeviceLocal',
+              'checkOutDeviceMs', 'checkOutTimezone', 'checkOutLat', 'checkOutLng',
+              'checkOutAccuracy', 'checkOutNote', 'checkOutOfflineQueued',
+              'workDurationMinutes', 'status', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidRecordId(recordId);
+    }
+
+    match /settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if isBootstrappedAdmin();
+      allow create, update: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create, update: if isBootstrappedAdmin() &&
+        isValidId(userId) &&
+        isValidAdminRecord(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time;
+      allow delete: if isBootstrappedAdmin() && isValidId(userId);
+    }
+  }
+}
